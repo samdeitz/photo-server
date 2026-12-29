@@ -33,6 +33,7 @@ func main() {
 	mux.HandleFunc("POST /v1/photos/check", handleCheck(db))
 	mux.HandleFunc("POST /v1/uploads", handleCreateUpload(db))
 	mux.HandleFunc("PATCH /v1/uploads/{id}", handleUploadPiece(db, *dataDir))
+	mux.HandleFunc("HEAD /v1/uploads/{id}", handleUploadCheck(db))
 
 	fmt.Print("Server Started...\n")
 	fmt.Printf("Listening on %s\n", *listen)

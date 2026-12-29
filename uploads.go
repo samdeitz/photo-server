@@ -135,3 +135,17 @@ func handleUploadPiece(db *sql.DB, dataDir string) http.HandlerFunc {
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
+
+func handleUploadCheck(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		var saved int64
+		if _, err := db.QueryRow(`SELECT saved FROM uploads WHERE id = ?`, id).Scan(&saved); err != nil {
+			log.Println(err)
+			http.Error(w, "database error", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Upload-Offset", strconv.FormatInt(saved, 10))
+		w.WriteHeader(http.StatusOK)
+	}
+}
