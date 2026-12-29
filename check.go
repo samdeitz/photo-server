@@ -7,18 +7,6 @@ import (
 	"net/http"
 )
 
-func validSHA256(s string) bool {
-	if len(s) != 64 {
-		return false
-	}
-	for _, c := range s {
-		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
-			return false
-		}
-	}
-	return true
-}
-
 type CheckRequest struct {
 	SHA256 []string `json:"sha256"`
 }

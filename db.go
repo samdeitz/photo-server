@@ -3,12 +3,13 @@ package main
 import (
 	"database/sql"
 	"os"
+	"path/filepath"
 
 	_ "modernc.org/sqlite"
 )
 
 const (
-	dbDir  = "./data/db"
+	dbDir  = "db"
 	schema = `
 	CREATE TABLE IF NOT EXISTS photos (
 		id INTEGER PRIMARY KEY,
@@ -29,13 +30,13 @@ const (
 `
 )
 
-func openDB() (*sql.DB, error) {
-	err := os.MkdirAll(dbDir, 0o700)
-	if err != nil {
-		return nil, err
+func openDB(dataDir string) (*sql.DB, error) {
+	for _, name := range []string{dbDir, "partial", "incoming"} {
+		if err := os.MkdirAll(filepath.Join(dataDir, name), 0o700); err != nil {
+			return nil, err
+		}
 	}
-
-	dsn := "file:./data/db/photos.db?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
+	dsn := "file:" + filepath.Join(dataDir, "db", "photos.db") + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		db.Close()

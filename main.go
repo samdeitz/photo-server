@@ -1,13 +1,29 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"log"
 	"net/http"
 )
 
+func validSHA256(s string) bool {
+	if len(s) != 64 {
+		return false
+	}
+	for _, c := range s {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
+	}
+	return true
+}
+
 func main() {
-	db, err := openDB()
+	dataDir := flag.String("data", "./data", "folder for photos and the database")
+	listen := flag.String("listen", "127.0.0.1:8091", "address to listen on")
+	flag.Parse()
+	db, err := openDB(*dataDir)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -15,9 +31,11 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/status", handleStatus(db))
 	mux.HandleFunc("POST /v1/photos/check", handleCheck(db))
+	mux.HandleFunc("POST /v1/uploads", handleCreateUpload(db))
+	mux.HandleFunc("PATCH /v1/uploads/{id}", handleUploadPiece(db, *dataDir))
 
 	fmt.Print("Server Started...\n")
-	fmt.Print("Listening on 127.0.0.1:8091\n")
+	fmt.Printf("Listening on %s\n", *listen)
 
-	log.Fatal(http.ListenAndServe("127.0.0.1:8091", mux))
+	log.Fatal(http.ListenAndServe(*listen, mux))
 }
