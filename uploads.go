@@ -109,6 +109,7 @@ func handleUploadPiece(db *sql.DB, dataDir string) http.HandlerFunc {
 			return
 		}
 
+		r.Body = http.MaxBytesReader(w, r.Body, size-offset)
 		n, err := io.Copy(file, r.Body)
 		if err != nil {
 			log.Println(err)
@@ -139,13 +140,20 @@ func handleUploadPiece(db *sql.DB, dataDir string) http.HandlerFunc {
 func handleUploadCheck(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
-		var saved int64
-		if _, err := db.QueryRow(`SELECT saved FROM uploads WHERE id = ?`, id).Scan(&saved); err != nil {
+		var size, saved int64
+		err := db.QueryRow(`SELECT size, saved FROM uploads WHERE id = ?`, id).Scan(&size, &saved)
+		if errors.Is(err, sql.ErrNoRows) {
+			log.Println(err)
+			http.Error(w, "upload not found", http.StatusNotFound)
+			return
+		}
+		if err != nil {
 			log.Println(err)
 			http.Error(w, "database error", http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Upload-Offset", strconv.FormatInt(saved, 10))
+		w.Header().Set("Upload-Length", strconv.FormatInt(size, 10))
 		w.WriteHeader(http.StatusOK)
 	}
 }

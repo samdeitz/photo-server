@@ -24,6 +24,11 @@ func handleCheck(db *sql.DB) http.HandlerFunc {
 			return
 		}
 
+		if len(req.SHA256) > 500 {
+			http.Error(w, "too many fingerprints", http.StatusBadRequest)
+			return
+		}
+
 		missing := []string{}
 		for _, fingerprint := range req.SHA256 {
 			if !validSHA256(fingerprint) {
