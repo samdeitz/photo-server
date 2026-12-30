@@ -36,7 +36,7 @@ func openDB(dataDir string) (*sql.DB, error) {
 			return nil, err
 		}
 	}
-	dsn := "file:" + filepath.Join(dataDir, "db", "photos.db") + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
+	dsn := "file:" + filepath.Join(dataDir, "db", "photos.db") + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=synchronous(FULL)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		db.Close()
