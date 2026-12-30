@@ -4,13 +4,14 @@ A self-hosted photo backup server written in Go. Photos upload in pieces, so a d
 
 It is designed for an old home server with under 2 GB of RAM, so it stays small: one binary, a SQLite database, and no web framework.
 
-> **Status: in progress.** Resumable uploads work and are tested. Final verification and the phone app come next (see [Roadmap](#roadmap)).
+> **Status: in progress.** The upload server works and is tested. The phone app comes next (see [Roadmap](#roadmap)).
 
 ## Highlights
 
 - **Resumable uploads.** The server tracks how much of each photo it has, and the client can ask for that position at any time.
 - **No duplicate transfers.** Clients send SHA-256 fingerprints first and upload only the photos the server lacks.
 - **Crash-aware writes.** Each piece is flushed to disk before its progress is recorded, so the database never claims bytes that aren't there.
+- **Verified photos.** A finished upload is stored only if its SHA-256 matches. If the server crashes before that step completes, it finishes the job at the next start.
 - **Low memory use.** Uploads stream straight to disk. A 200 MB upload peaked at about 15 MB of memory in a local test.
 - **Strict input checks.** Request bodies, photo sizes and list lengths are all capped, and a piece can't write past the size its upload declared.
 
@@ -30,7 +31,8 @@ sequenceDiagram
     C->>S: HEAD /v1/uploads/{id}
     S-->>C: 200, saved offset
     C->>S: PATCH /v1/uploads/{id}, from the saved offset
-    S-->>C: 204, new offset
+    Note over S: verify fingerprint, store photo
+    S-->>C: 204, photo stored
 ```
 
 If a client sends a piece from the wrong position, the server replies `409 Conflict` and writes nothing. The offset headers are modelled on the [tus](https://tus.io) resumable upload protocol, though this is not a full tus implementation.
@@ -44,6 +46,8 @@ If a client sends a piece from the wrong position, the server replies `409 Confl
 | `POST /v1/uploads` | Start an upload of up to 200 MB | `201` |
 | `PATCH /v1/uploads/{id}` | Send the next piece, starting at `Upload-Offset` | `204` |
 | `HEAD /v1/uploads/{id}` | Bytes saved so far, and the total size | `200` |
+
+See [API.md](API.md) for examples, fields and error codes.
 
 ## Run it
 
@@ -82,7 +86,7 @@ With the server running:
 bash tests/all.sh
 ```
 
-There is one script per endpoint. They cover normal use and failures such as wrong offsets, oversized pieces, malformed JSON and invalid fingerprints. One check also needs the `sqlite3` command and is skipped without it.
+There is one script per endpoint. They cover normal use and failures such as wrong offsets, oversized pieces, malformed JSON and invalid fingerprints. `tests/finish.sh` starts its own temporary server, kills it with `kill -9` and checks that it recovers. One check also needs the `sqlite3` command and is skipped without it.
 
 ## Design notes
 
@@ -95,7 +99,7 @@ There is one script per endpoint. They cover normal use and failures such as wro
 
 - [x] Check for missing photos
 - [x] Resumable uploads
-- [ ] Verify the SHA-256 of finished uploads and move them into the library
+- [x] Verify the SHA-256 of finished uploads and move them into the library
 - [ ] React Native (Expo) app with manual upload
 - [ ] Login for viewing and deleting photos
 - [ ] Sorting by date and place
