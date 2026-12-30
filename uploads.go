@@ -250,6 +250,35 @@ func removeUpload(db *sql.DB, path, id string) error {
 	return os.Remove(path)
 }
 
+func finishPending(db *sql.DB, dataDir string) error {
+	rows, err := db.Query(`SELECT id FROM uploads WHERE saved = size`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return err
+		}
+		ids = append(ids, id)
+	}
+
+	if err = rows.Err(); err != nil {
+		return err
+	}
+
+	for _, id := range ids {
+		err := finishUpload(db, dataDir, id)
+		if err != nil {
+			log.Println("could not finish upload", id+":", err)
+		}
+	}
+	return nil
+}
+
 // ---------- REPLIES ----------
 
 // Finish the upload and tell the phone how it went

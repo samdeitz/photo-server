@@ -46,6 +46,11 @@ func main() {
 		log.Fatal(err)
 	}
 	defer db.Close()
+
+	if err := finishPending(db, *dataDir); err != nil {
+		log.Fatal(err)
+	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/status", handleStatus(db))
 	mux.HandleFunc("POST /v1/photos/check", handleCheck(db))

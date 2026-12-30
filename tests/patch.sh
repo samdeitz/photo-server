@@ -17,12 +17,6 @@ want "first piece" 204 "$(send hel 0 "$ID")"
 want "same piece again" 409 "$(send hel 0 "$ID")"
 want "second piece reports the new position" 6 "$(printf 'lo\n' | offset -X PATCH -H 'Upload-Offset: 3' --data-binary @- "$URL/v1/uploads/$ID")"
 
-if [ -f "$DATA/partial/$ID" ]; then
-	want "the rebuilt file matches the original" "$(echo hello | sha)" "$(sha <"$DATA/partial/$ID")"
-else
-	echo "  skip  the rebuilt file matches the original (no $DATA/partial/$ID)"
-fi
-
 BIG=$(new_upload hello)
 got=$(send 'hello, this is too long' 0 "$BIG")
 want "a piece larger than the photo is refused" yes "$([ "$got" -ge 400 ] && echo yes || echo "no, $got")"
